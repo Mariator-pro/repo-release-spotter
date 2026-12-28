@@ -65,6 +65,8 @@ export const de: Texts = {
   pausedTitle: (time) => `Prüfung pausiert bis ${time} Uhr`,
   pausedText: (done, total) => `GitHub nimmt bis dahin keine Anfragen mehr an. ${done} von ${total} Repos sind geprüft, die übrigen prüft die App danach von selbst.`,
   pausedToken: 'Mit einem GitHub-Token sind mehr Anfragen erlaubt.',
+  checkFailedTitle: 'Die letzte Prüfung ist fehlgeschlagen',
+  checkFailedText: 'Vielleicht fehlen deshalb neue Releases. Die App versucht es von selbst noch einmal. Die Ursache steht im Log des Servers.',
   badTokenTitle: 'GitHub nimmt den Token nicht an',
   badTokenText: 'Die App kann deshalb nicht nach neuen Releases suchen. Vielleicht ist er abgelaufen.',
   badTokenFix: (name) => ['Trage in ', name, ' einen gültigen Token ein und starte die App neu.'],

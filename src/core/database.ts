@@ -59,7 +59,8 @@ const MIGRATIONS = [
 
 export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  // temp_store: long release notes make SQLite write a temporary file, which a read-only container does not allow
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA temp_store = MEMORY;');
   const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
   if (version > MIGRATIONS.length) {
     db.close();
@@ -81,7 +82,8 @@ export function transaction<T>(db: DatabaseSync, work: () => T): T {
     db.exec('COMMIT');
     return result;
   } catch (e) {
-    db.exec('ROLLBACK');
+    // after some errors, such as a full disk, SQLite has rolled back by itself; a second try would hide the error
+    if (db.isTransaction) db.exec('ROLLBACK');
     throw e;
   }
 }

@@ -31,7 +31,7 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
   const news = repos.filter((r) => r.isNew).length;
   const fail = (e: unknown) => notifyError(errorText(t, e));
 
-  // "Check now" says what it brought once the check is over; a pause and a bad token have their own notice
+  // "Check now" says what it brought once the check is over; a pause, a bad token and a failed check have their own notice
   const asked = useRef<{ before: Before; lastCheck: string | null; ran: boolean }>(undefined);
   const checkNow = async () => {
     asked.current = { before: newestOf(repos), lastCheck: state.lastCheck, ran: false };
@@ -48,7 +48,7 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
     if (check.running) a.ran = true;
     else if (a.ran || state.lastCheck !== a.lastCheck) {
       asked.current = undefined;
-      if (check.pausedUntil || check.badToken) return;
+      if (check.pausedUntil || check.badToken || check.failed) return;
       const { found, failed } = checkResult(a.before, repos);
       (failed ? notifyError : notifyDone)(t.checkResult(found, failed));
     }
@@ -159,6 +159,15 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
             </Button>
           </div>
         </Sheet>
+      )}
+      {check.failed && (
+        <Alert status="danger">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t.checkFailedTitle}</Alert.Title>
+            <Alert.Description>{t.checkFailedText}</Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
       {check.badToken && (
         <Alert status="danger">

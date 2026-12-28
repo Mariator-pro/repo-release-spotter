@@ -26,6 +26,8 @@ export class Checker {
   #running = false;
   #pausedUntil = 0;
   #badToken = false;
+  #broken = false; // something could not be saved in the running or paused check
+  #failed = false; // until a check of all repos gets through
   #base = 0; // when the last check of all repos ended or gave up
   #timer: ReturnType<typeof setTimeout> | undefined;
   #stop = new AbortController();
@@ -42,6 +44,7 @@ export class Checker {
       total: this.#total,
       pausedUntil: this.#pausedUntil ? utc(this.#pausedUntil) : null,
       badToken: this.#badToken,
+      failed: this.#failed,
     };
   }
 
@@ -67,17 +70,24 @@ export class Checker {
     else this.#start();
   }
 
-  // An unexpected failure, such as a full disk, ends this check but not the app; the next one is due as usual.
+  // An unexpected failure outside a single repo ends this check but not the app; the next one is due as usual.
   #start(): void {
     this.#work = this.#run().catch((e: unknown) => {
       this.#o.onFail?.(e);
       if (!this.#running) return; // the check itself was over
-      this.#running = this.#full = false;
+      this.#running = this.#full = this.#broken = false;
+      this.#failed = true;
       this.#open = [];
       this.#base = Date.now();
       this.schedule();
       this.#o.onProgress();
     });
+  }
+
+  // Something could not be saved, such as on a full disk: the check goes on with the other repos.
+  #fail(e: unknown): void {
+    this.#broken = true;
+    this.#o.onFail?.(e);
   }
 
   async #run(): Promise<void> {
@@ -90,25 +100,30 @@ export class Checker {
     let gaveUp = false;
     while (this.#open.length && !this.#stop.signal.aborted) {
       const id = this.#open[0]!;
-      const repo = store.repo(id);
-      if (repo) {
-        const a = await ask(repo, this.#stop.signal);
+      try {
+        const repo = store.repo(id);
+        if (repo) {
+          const a = await ask(repo, this.#stop.signal);
+          if (this.#stop.signal.aborted) break;
+          if (a.type === 'limit') {
+            this.#pausedUntil = a.until;
+            break;
+          }
+          if (a.type === 'badToken') {
+            this.#badToken = gaveUp = true;
+            break;
+          }
+          this.#badToken = false;
+          if (a.type === 'releases') {
+            const release = store.saveReleases(id, a.releases, a.etag);
+            if (release) found.push({ repo: { owner: repo.owner, name: repo.name }, release });
+          } else if (a.type === 'unchanged') store.saveUnchanged(id);
+          else store.saveError(id, a.error, a.status);
+          if (a.type !== 'unchanged' || repo.error) onChange();
+        }
+      } catch (e) {
         if (this.#stop.signal.aborted) break;
-        if (a.type === 'limit') {
-          this.#pausedUntil = a.until;
-          break;
-        }
-        if (a.type === 'badToken') {
-          this.#badToken = gaveUp = true;
-          break;
-        }
-        this.#badToken = false;
-        if (a.type === 'releases') {
-          const release = store.saveReleases(id, a.releases, a.etag);
-          if (release) found.push({ repo: { owner: repo.owner, name: repo.name }, release });
-        } else if (a.type === 'unchanged') store.saveUnchanged(id);
-        else store.saveError(id, a.error, a.status);
-        if (a.type !== 'unchanged' || repo.error) onChange();
+        this.#fail(e);
       }
       this.#open.splice(this.#open.indexOf(id), 1);
       this.#done++;
@@ -119,8 +134,14 @@ export class Checker {
     if (!this.#pausedUntil) {
       if (this.#full) {
         this.#base = Date.now();
-        if (!gaveUp) store.setLastCheck(utc(this.#base));
+        try {
+          if (!gaveUp && !this.#broken) store.setLastCheck(utc(this.#base));
+        } catch (e) {
+          this.#fail(e);
+        }
       }
+      if (this.#full || this.#broken) this.#failed = this.#broken;
+      this.#broken = false;
       this.#open = [];
       this.#full = false;
     }

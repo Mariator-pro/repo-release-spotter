@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { openDatabase } from '../src/core/database.ts';
+import { openDatabase, transaction } from '../src/core/database.ts';
 import { AppError } from '../src/core/errors.ts';
 import { Store } from '../src/core/store.ts';
 import { later, release, tempDir } from './helpers.ts';
@@ -200,4 +200,20 @@ it('everything is there after a restart; a database of a newer version is refuse
   second.exec('PRAGMA user_version = 99');
   second.close();
   expect(() => openDatabase(file)).toThrow('newer version');
+});
+
+it('needs no temporary files, which a read-only container does not allow', () => {
+  const db = openDatabase(':memory:');
+  later(() => db.close());
+  expect(db.prepare('PRAGMA temp_store').get()).toEqual({ temp_store: 2 }); // 2: memory
+});
+
+it('an error after which SQLite rolled back by itself is not hidden', () => {
+  const db = openDatabase(':memory:');
+  later(() => db.close());
+  const work = () => {
+    db.exec('ROLLBACK');
+    throw new Error('disk I/O error');
+  };
+  expect(() => transaction(db, work)).toThrow('disk I/O error');
 });

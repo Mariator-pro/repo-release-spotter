@@ -70,6 +70,8 @@ export const en = {
   pausedTitle: (time: string) => `Check paused until ${time}`,
   pausedText: (done: number, total: number) => `GitHub takes no more requests until then. So far, ${done} of ${total} repos are done, the app checks the rest on its own afterwards.`,
   pausedToken: 'With a GitHub token, more requests are allowed.',
+  checkFailedTitle: 'The last check failed',
+  checkFailedText: 'New releases may be missing. The app tries again on its own. You can find the cause in the server log.',
   badTokenTitle: 'GitHub does not accept the token',
   badTokenText: 'That is why the app can’t look for new releases. The token may have expired.',
   badTokenFix: (name: React.ReactNode) => (['Set a valid token in ', name, ' and restart the app.'] as React.ReactNode[]),

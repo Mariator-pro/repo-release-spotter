@@ -120,6 +120,44 @@ describe('the check', () => {
     expect(reports.map((r) => r.map((f) => `${f.repo.name} ${f.release.tag}`))).toEqual([['a v2', 'b v2']]);
   });
 
+  it('a repo that cannot be saved holds up neither the others nor the report, also across a pause', async () => {
+    vi.useFakeTimers();
+    let tag = ['v1', '2026-12-01T10:00:00Z'] as [string, string];
+    let limited = false;
+    const { store, checker, asked, reports } = setUp(['a', 'b', 'c'], (r) => {
+      if (limited && r.name === 'c') {
+        limited = false;
+        return { type: 'limit', until: Date.now() + 20 * MIN };
+      }
+      return one(...tag);
+    });
+    checker.checkAll();
+    await checker.idle();
+    const before = store.lastCheck();
+    await vi.advanceTimersByTimeAsync(MIN);
+
+    tag = ['v2', '2026-12-02T10:00:00Z'];
+    limited = true;
+    asked.length = 0;
+    const save = store.saveReleases.bind(store);
+    const broken = vi.spyOn(store, 'saveReleases').mockImplementation((id, ...rest) => {
+      if (id === 2) throw new Error('disk I/O error');
+      return save(id, ...rest);
+    });
+    checker.checkAll();
+    await checker.idle();
+    await vi.advanceTimersByTimeAsync(20 * MIN);
+    await checker.idle();
+    const names = () => reports.flat().map((f) => `${f.repo.name} ${f.release.tag}`);
+    expect([asked, names(), checker.view().failed, store.lastCheck()]).toEqual([['a', 'b', 'c', 'c'], ['a v2', 'c v2'], true, before]);
+
+    broken.mockRestore();
+    checker.checkAll();
+    await checker.idle();
+    expect([names(), checker.view().failed]).toEqual([['a v2', 'c v2', 'b v2'], false]);
+    expect(store.lastCheck()).not.toBe(before);
+  });
+
   it('survives an unexpected failure and checks again after the interval', async () => {
     vi.useFakeTimers();
     let broken = true;
@@ -129,11 +167,11 @@ describe('the check', () => {
     });
     checker.checkAll();
     await checker.idle();
-    expect([checker.view().running, asked]).toEqual([false, ['a']]);
+    expect([checker.view().running, checker.view().failed, asked]).toEqual([false, true, ['a', 'b']]);
     broken = false;
     await vi.advanceTimersByTimeAsync(60 * MIN);
     await checker.idle();
-    expect(asked).toEqual(['a', 'a', 'b']);
+    expect([checker.view().failed, asked]).toEqual([false, ['a', 'b', 'a', 'b']]);
   });
 
   it('new repos join a running check', async () => {

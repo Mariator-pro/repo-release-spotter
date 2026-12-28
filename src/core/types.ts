@@ -60,6 +60,7 @@ export interface CheckView {
   total: number;
   pausedUntil: string | null; // GitHub's limit is reached
   badToken: boolean; // GitHub refuses the token
+  failed: boolean; // the last check could not save everything; the log says why
 }
 
 export interface AppUpdateView {

@@ -1,5 +1,7 @@
 # Repo Release Spotter _(repo-release-spotter)_
 
+![Repo Release Spotter: new releases of your GitHub repos in one place](docs/banner.png)
+
 Self-hosted web app that shows new releases of the GitHub repos on your list.
 
 ![Start page with one tile per repo, new releases first](docs/screenshots/tiles.png)

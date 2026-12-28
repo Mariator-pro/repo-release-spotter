@@ -1,0 +1,10 @@
+# only what the build needs reaches the builder; secrets and data never do
+*
+!package.json
+!package-lock.json
+!LICENSE
+!tsconfig.json
+!tsconfig.ui.json
+!vite.config.ts
+!scripts
+!src

@@ -1,0 +1,251 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@custom-variant dark (&:is(.dark *));
+
+/* HeroUI only colours its components; the page sets background and text itself. */
+:root {
+  color-scheme: light;
+  --violet: oklch(0.45 0.19 300);
+}
+
+.dark {
+  color-scheme: dark;
+  --violet: oklch(0.82 0.11 300);
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+/* A dialog that scrolls inside keeps its scrollbar in the dialog's own padding, so switches and the arrows of
+   selects at the right edge stay clear of it; the content keeps its width. */
+.modal__body--scroll-inside {
+  margin-right: -1rem;
+  padding-right: 1rem;
+}
+
+/* Lists that open from a grey field or button in that field's colour; their rows get a lighter hover, which
+   HeroUI's grey would hide. */
+.field-list {
+  background-color: var(--default);
+}
+.field-list .list-box-item:hover,
+.field-list .list-box-item[data-hovered='true'],
+.field-list .list-box-item[data-focus-visible='true'],
+.field-list .menu-item:hover,
+.field-list .menu-item[data-hovered='true'],
+.field-list .menu-item[data-focus-visible='true'] {
+  background-color: color-mix(in oklab, var(--default), var(--foreground) 8%);
+}
+
+/* Pre-release and nightly, a colour HeroUI's chips don't have. */
+.chip.chip-violet {
+  background-color: oklch(0.6 0.2 300 / 0.15);
+  color: var(--violet);
+}
+
+/* Release notes: Markdown without classes. */
+.notes {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.notes > :first-child {
+  margin-top: 0;
+}
+.notes > :last-child {
+  margin-bottom: 0;
+}
+.notes :is(h1, h2) {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.notes :is(h3, h4, h5, h6) {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.notes p {
+  margin: 0.4rem 0;
+}
+.notes :is(ul, ol) {
+  margin: 0.3rem 0;
+  padding-left: 1.4rem;
+}
+.notes ul {
+  list-style: disc;
+}
+.notes ol {
+  list-style: decimal;
+}
+.notes a[href] {
+  color: var(--accent);
+}
+.notes a[href]:hover {
+  text-decoration: underline;
+}
+.notes code {
+  border-radius: 5px;
+  background: var(--default);
+  padding: 1px 4px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+}
+.notes pre {
+  margin: 0.5rem 0;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--default);
+  padding: 10px;
+}
+.notes pre code {
+  padding: 0;
+}
+.notes blockquote {
+  margin: 0.5rem 0;
+  border-left: 3px solid var(--border);
+  padding-left: 12px;
+  color: var(--muted);
+}
+.notes table {
+  display: block;
+  overflow: auto;
+}
+.notes :is(td, th) {
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+}
+.notes hr {
+  margin: 0.75rem 0;
+  border-color: var(--separator);
+}
+
+/* The start of the notes on a tile: about five lines, fading out. */
+.notes-short {
+  height: 108px;
+  overflow: hidden;
+  font-size: 0.844rem;
+  line-height: 21px;
+  mask: linear-gradient(#000 60%, transparent);
+}
+.notes-short :is(h1, h2) {
+  font-size: 0.875rem;
+}
+.notes-short pre {
+  overflow: hidden;
+}
+
+/* The list: one row per repo. Narrow, a row stacks its parts; from 900 px on they are columns, set by --cols. */
+.repo-list {
+  container-type: inline-size;
+}
+.repo-head {
+  display: none;
+}
+.repo-row {
+  display: grid;
+  cursor: pointer;
+  grid-template-columns: minmax(0, 1fr) auto auto 32px 32px;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 11px 18px;
+}
+.repo-row:hover {
+  background: color-mix(in oklab, var(--default) 45%, var(--surface));
+}
+.cell-name {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.cell-status {
+  grid-area: 1 / 2;
+}
+.cell-seen {
+  grid-area: 1 / 3;
+}
+.cell-gear {
+  grid-area: 1 / 4;
+}
+.cell-open {
+  grid-area: 1 / 5;
+}
+.cell-release {
+  grid-area: 2 / 1;
+  min-width: 0;
+}
+.cell-date {
+  grid-area: 2 / 2 / auto / 6;
+  justify-self: end;
+}
+.cell-kind {
+  grid-area: 3 / 1;
+}
+.cell-groups {
+  grid-area: 4 / 1 / auto / 6;
+}
+.cell-kind .only-wide {
+  display: none;
+}
+@container (max-width: 560px) {
+  .cell-name {
+    grid-column: 1 / 6;
+  }
+  .cell-release {
+    grid-column: 1 / 6;
+  }
+  .cell-date {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+  .cell-kind {
+    grid-area: 3 / 2 / auto / 6;
+    justify-self: end;
+  }
+  .cell-status {
+    grid-area: 5 / 1;
+  }
+  .cell-seen {
+    grid-area: 5 / 2 / auto / 4;
+  }
+  .cell-gear {
+    grid-area: 5 / 4;
+  }
+  .cell-open {
+    grid-area: 5 / 5;
+  }
+}
+@container (min-width: 900px) {
+  .repo-head,
+  .repo-row {
+    display: grid;
+    grid-template-columns: var(--cols);
+    align-items: center;
+    gap: 10px;
+    padding-inline: 18px;
+  }
+  .repo-head {
+    border-bottom: 1px solid var(--separator);
+    background: var(--default);
+    padding-block: 9px;
+  }
+  .repo-row > * {
+    grid-area: 1 / auto;
+    justify-self: start;
+  }
+  .cell-kind .only-wide {
+    display: inline;
+  }
+}
+
+/* Edge adds its own eye to password fields, next to ours */
+input::-ms-reveal {
+  display: none;
+}
+
+/* The sign of a notice stands level with its text, also beside a button */
+.toast .toast__indicator {
+  align-self: center;
+}

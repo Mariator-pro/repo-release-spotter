@@ -1,0 +1,20 @@
+services:
+  repo-release-spotter:
+    image: ghcr.io/mariator-pro/repo-release-spotter:0.1.0
+    container_name: repo-release-spotter
+    restart: unless-stopped
+    environment:
+      SPOTTER_USER: admin
+      SPOTTER_PASSWORD: ${SPOTTER_PASSWORD} # at least 15 characters, set it in the file .env
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-} # optional
+      NTFY_TOKEN: ${NTFY_TOKEN:-} # optional
+    volumes:
+      - spotter-data:/data
+    ports:
+      - "127.0.0.1:3000:3000" # for a reverse proxy on the same machine
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  spotter-data:

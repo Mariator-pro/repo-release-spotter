@@ -2,7 +2,7 @@
   "name": "repo-release-spotter",
   "productName": "Repo Release Spotter",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted web app that shows new releases of the GitHub repos on your list",
   "author": "Mariator-pro",
   "license": "MIT",

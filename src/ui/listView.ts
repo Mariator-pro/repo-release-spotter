@@ -42,6 +42,9 @@ export const activeGroups = (p: ListPrefs, groups: Group[]) => p.groups.filter((
 
 export const inGroup = (r: RepoView, group: number) => (group === NO_GROUP ? !r.groups.length : r.groups.includes(group));
 
+// The names of a repo's groups; `names` holds those of all groups.
+export const groupNames = (r: RepoView, names: Map<number, string>) => [...names].filter(([id]) => r.groups.includes(id)).map(([, name]) => name);
+
 const matches = (r: RepoView, search: string) => `${r.owner}/${r.name}`.toLowerCase().includes(search.trim().toLowerCase().replace(/\s*\/\s*/, '/'));
 
 const kindIndex = (r: RepoView) => (r.latest ? KINDS.indexOf(r.latest.kind) : KINDS.length);

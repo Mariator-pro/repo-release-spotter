@@ -26,6 +26,7 @@ Self-hosted web app that shows new releases of the GitHub repos on your list.
 - Sends one message per check through [ntfy](https://ntfy.sh), if you want
 - Protects everything with a login, and gives other programs access with [API keys](docs/api.md)
 - Speaks English and German, light and dark
+- Has its own layout for phones; add it to the home screen to open it like an app
 
 ![List with one row per repo](docs/screenshots/list.png)
 
@@ -51,7 +52,7 @@ Self-hosted web app that shows new releases of the GitHub repos on your list.
 
 4. Point your reverse proxy to port 3000 and open the app at its HTTPS address.
 
-To update, set the new version in `docker-compose.yml` and run `docker compose up -d` again. The app shows at the top left when there is a newer version.
+To update, set the new version in `docker-compose.yml` and run `docker compose up -d` again. The app shows when there is a newer version, at the top left or, on a phone, in the settings.
 
 If you use a folder instead of the volume for `/data`, it must belong to the user with the ID 1000: `sudo chown 1000:1000 <folder>`.
 

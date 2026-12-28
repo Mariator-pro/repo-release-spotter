@@ -308,6 +308,7 @@ describe('the page', () => {
     mkdirSync(join(dir, 'ui', 'assets'), { recursive: true });
     writeFileSync(join(dir, 'ui', 'index.html'), `<!doctype html>${'x'.repeat(500)}`);
     writeFileSync(join(dir, 'ui', 'assets', 'a.js'), 'let a;');
+    writeFileSync(join(dir, 'ui', 'app.webmanifest'), '{}');
     writeFileSync(join(dir, 'secret.html'), 'secret');
     const app = await runApp({ staticDir: join(dir, 'ui') });
     const page = await app.ask('GET', '/?x=1');
@@ -315,6 +316,9 @@ describe('the page', () => {
     expect(page.headers.get('content-security-policy')).toContain("script-src 'self'");
     expect([page.headers.get('x-frame-options'), page.headers.get('cache-control'), page.headers.get('content-encoding')]).toEqual(['DENY', 'no-cache', 'gzip']);
     expect((await app.ask('GET', '/assets/a.js')).headers.get('cache-control')).toContain('immutable');
+    // a phone reads it for the icon on the home screen
+    expect(page.headers.get('content-security-policy')).toContain("manifest-src 'self'");
+    expect((await app.ask('GET', '/app.webmanifest')).headers.get('content-type')).toBe('application/manifest+json');
     const raw = (path: string) => new Promise<number>((ok) => request({ host: '127.0.0.1', port: app.port, path }, (r) => (r.resume(), ok(r.statusCode!))).end());
     expect([await raw('/../secret.html'), await raw('/%2e%2e/secret.html'), await raw('/nothing')]).toEqual([404, 404, 404]);
   });

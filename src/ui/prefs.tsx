@@ -27,7 +27,7 @@ function read(): Saved {
     theme: toTheme(saved.theme),
     look: saved.look === 'list' ? 'list' : 'tiles',
     list: toListPrefs(saved.list),
-    // on a phone the sidebar would take most of the page
+    // on a small tablet the sidebar would take much of the page
     sidebarCollapsed: typeof saved.sidebarCollapsed === 'boolean' ? saved.sidebarCollapsed : innerWidth < 800,
   };
 }

@@ -35,13 +35,14 @@ export function RepoSettings({ repo, groups, kindsForAll, onClose }: { repo: Rep
       title={<RepoName repo={repo} />}
       size="lg"
       keep
+      page
       onClose={onClose}
       footer={
         <>
-          <Button variant="danger-soft" className="mr-auto" onPress={() => setRemoving(true)}>
+          <Button variant="danger-soft" className="mr-auto max-md:hidden" onPress={() => setRemoving(true)}>
             {t.removeRepo}
           </Button>
-          <Button variant="tertiary" onPress={onClose}>
+          <Button variant="tertiary" className="max-md:hidden" onPress={onClose}>
             {t.cancel}
           </Button>
           <Button onPress={() => void run(patch(`/api/repos/${repo.id}`, { groups: chosen, kinds }), t.saved)}>{t.save}</Button>
@@ -68,6 +69,10 @@ export function RepoSettings({ repo, groups, kindsForAll, onClose }: { repo: Rep
           </div>
         )}
       </div>
+      {/* on a phone away from "Save" */}
+      <Button variant="danger-soft" className="mt-2 w-full md:hidden" onPress={() => setRemoving(true)}>
+        {t.removeRepo}
+      </Button>
     </Dialog>
   );
 }

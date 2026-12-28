@@ -27,6 +27,13 @@ export const de: Texts = {
   needsHttps: 'Die Anmeldung braucht HTTPS. Öffne die App über ihre Adresse mit https://.',
   passwordChanged: 'Passwort geändert. Melde dich mit dem neuen Passwort an.',
 
+  back: 'Zurück',
+  more: 'Mehr',
+  filterAndSort: 'Filtern und sortieren',
+  on: 'An',
+  off: 'Aus',
+  kindCount: (n) => count(n, 'Art', 'Arten'),
+
   nav: 'Hauptnavigation',
   collapseSidebar: 'Seitenleiste einklappen',
   expandSidebar: 'Seitenleiste ausklappen',
@@ -78,7 +85,7 @@ export const de: Texts = {
     status: ['Neue zuletzt', 'Neue zuerst'],
     name: ['A bis Z', 'Z bis A'],
     date: ['Älteste zuerst', 'Neueste zuerst'],
-    kind: ['Stabil zuerst', 'Nightly zuerst'],
+    kind: ['Stabile Version zuerst', 'Nightly zuerst'],
     groups: ['A bis Z', 'Z bis A'],
   },
   sortByColumn: (column) => `Nach ${column} sortieren`,
@@ -92,7 +99,6 @@ export const de: Texts = {
   noNews: 'Keine neuen Releases in dieser Auswahl.',
 
   kind: { stable: 'Stabile Version', prerelease: 'Vorabversion', nightly: 'Nightly' },
-  stableShort: 'Stabil',
   isNew: 'Neu',
   isError: 'Fehler',
   repoError: {

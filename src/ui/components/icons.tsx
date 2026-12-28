@@ -59,6 +59,7 @@ export const ColumnsIcon = icon(
 export const CheckIcon = icon(<path d="M5 12.500l4.500 4.500L19 7.500" />, 2);
 export const ChevronIcon = icon(<path d="M6 9l6 6 6-6" />, 2);
 export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />, 2);
+export const MoreIcon = icon(<path d="M5 12h.01M12 12h.01M19 12h.01" />, 3);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />, 2);
 export const OutIcon = icon(<path d="M7 17L17 7M8 7h9v9" />, 2.6);
 export const EyeIcon = icon(

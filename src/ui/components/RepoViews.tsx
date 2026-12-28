@@ -1,15 +1,16 @@
-import { Button, Card, ListBox } from '@heroui/react';
+import { Button, buttonVariants, Card, ListBox } from '@heroui/react';
 import { useState, type CSSProperties } from 'react';
 import type { RepoView } from '../../server/api.ts';
 import type { ListPrefs, SortKey } from '../listView.ts';
 import { date } from '../dates.ts';
-import { startsDescending } from '../listView.ts';
+import { groupNames, startsDescending } from '../listView.ts';
 import { repoError, useReleases } from '../releases.ts';
+import { useNarrow } from '../useNarrow.ts';
 import { usePrefs } from '../usePrefs.ts';
-import { ChevronIcon } from './icons.tsx';
+import { ChevronIcon, OutIcon } from './icons.tsx';
 import { Dialog } from './Dialog.tsx';
 import { Pick } from './Fields.tsx';
-import { GearButton, GroupChips, KindChip, Notes, ReleaseDate, RepoName, SeenButton, StatusChips, TagLink, Waiting, NewChip } from './RepoParts.tsx';
+import { GearButton, GroupChips, KindChip, Notes, ReleaseDate, RepoName, RepoTitle, SeenButton, StatusChips, TagLink, Waiting, NewChip } from './RepoParts.tsx';
 
 export interface RepoActions {
   names: Map<number, string>; // of the groups
@@ -18,15 +19,13 @@ export interface RepoActions {
   onMore: (repo: RepoView) => void;
 }
 
-const groupNames = (r: RepoView, names: Map<number, string>) => [...names].filter(([id]) => r.groups.includes(id)).map(([, name]) => name);
-
-const ErrorText = ({ repo }: { repo: RepoView }) => {
+export const ErrorText = ({ repo }: { repo: RepoView }) => {
   const { t } = usePrefs();
   return repo.error && <p className="m-0 text-[13px] text-danger">{repoError(t, repo.error)}</p>;
 };
 
 // Why there is no release; after a failed first check the error says it.
-const EmptyText = ({ repo }: { repo: RepoView }) => {
+export const EmptyText = ({ repo }: { repo: RepoView }) => {
   const { t } = usePrefs();
   return repo.empty && !(repo.error && repo.empty === 'unchecked') && <span className="text-[13px] text-muted">{t.empty[repo.empty]}</span>;
 };
@@ -46,14 +45,7 @@ export function Tiles({ repos, ...a }: { repos: RepoView[] } & RepoActions) {
         <li key={r.id} className="flex min-w-0">
           <Card className="w-full gap-0 px-5 pt-4 pb-4">
             <div className="flex min-h-6 items-center gap-2">
-              {/* the owner gives way first, the name stays readable */}
-              <span className="flex min-w-0 shrink text-base font-semibold" title={`${r.owner}/${r.name}`}>
-                <span className="min-w-0 truncate font-normal text-muted">{r.owner}</span>
-                <span className="max-w-full min-w-0 shrink-0 truncate whitespace-pre">
-                  <span className="font-normal text-muted"> / </span>
-                  {r.name}
-                </span>
-              </span>
+              <RepoTitle repo={r} />
               <TileGroups names={groupNames(r, a.names)} />
               {(r.error || r.isNew) && (
                 <span className="flex shrink-0 gap-1">
@@ -154,7 +146,7 @@ export function List({ repos, prefs, onSort, ...a }: { repos: RepoView[]; prefs:
                 {shown('date') && <span className="cell-date">{r.latest && <ReleaseDate at={r.latest.at} />}</span>}
                 {shown('kind') && (
                   <span className="cell-kind">
-                    {r.latest && (r.latest.kind === 'stable' ? <span className="only-wide text-[13px] text-muted">{t.stableShort}</span> : <KindChip kind={r.latest.kind} />)}
+                    {r.latest && (r.latest.kind === 'stable' ? <span className="only-wide text-[13px] text-muted">{t.kind.stable}</span> : <KindChip kind={r.latest.kind} />)}
                   </span>
                 )}
                 {shown('groups') && (
@@ -181,8 +173,9 @@ export function List({ repos, prefs, onSort, ...a }: { repos: RepoView[]; prefs:
 }
 
 // The releases of a repo: all versions on the left (on a phone in a field above), the notes of the chosen one beside.
-export function NotesDialog({ repo, names, onSeen, onClose }: { repo: RepoView; names: Map<number, string>; onSeen: (repo: RepoView) => void; onClose: () => void }) {
+export function NotesDialog({ repo, names, onSeen, onSettings, onClose }: { repo: RepoView; names: Map<number, string>; onSeen: (repo: RepoView) => void; onSettings: (repo: RepoView) => void; onClose: () => void }) {
   const { t } = usePrefs();
+  const narrow = useNarrow();
   const { releases, error } = useReleases(repo);
   const [tag, setTag] = useState<string>(); // none chosen: the newest, also when a newer one appears
   const release = releases?.find((r) => r.tag === tag) ?? releases?.[0];
@@ -190,15 +183,33 @@ export function NotesDialog({ repo, names, onSeen, onClose }: { repo: RepoView; 
   return (
     <Dialog
       size="lg"
+      page
       className="sm:max-w-[980px]"
+      action={<GearButton repo={repo} onPress={() => onSettings(repo)} />}
       onClose={onClose}
       title={
-        <span className="flex flex-wrap items-center gap-2">
-          <RepoName repo={repo} className="text-[17px]" />
-          <GroupChips names={groupNames(repo, names)} />
-        </span>
+        narrow ? (
+          <RepoTitle repo={repo} />
+        ) : (
+          <span className="flex flex-wrap items-center gap-2">
+            <RepoName repo={repo} className="text-[17px]" />
+            <GroupChips names={groupNames(repo, names)} />
+          </span>
+        )
       }
-      footer={repo.isNew && <Button onPress={() => onSeen(repo)}>{t.markSeen}</Button>}
+      footer={
+        !narrow
+          ? repo.isNew && <Button onPress={() => onSeen(repo)}>{t.markSeen}</Button>
+          : release && (
+              <>
+                <a href={release.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline' })}>
+                  {t.openOnGitHub}
+                  <OutIcon size={12} />
+                </a>
+                {repo.isNew && <SeenButton size="tile" repo={repo} onSeen={() => onSeen(repo)} />}
+              </>
+            )
+      }
     >
       <ErrorText repo={repo} />
       {!releases ? (
@@ -246,10 +257,12 @@ export function NotesDialog({ repo, names, onSeen, onClose }: { repo: RepoView; 
           {/* the key starts every version at its top */}
           <section key={release.tag} tabIndex={several ? 0 : undefined} aria-label={release.tag} className={several ? 'min-w-0 flex-1 rounded-lg md:overflow-y-auto md:pr-2' : ''}>
             <h3 className="m-0 mb-3 flex flex-wrap items-center gap-2.5 font-normal">
-              <TagLink release={release} className="text-[15px]! font-semibold!" />
+              {/* on a phone the field above names the version and the button below opens it */}
+              {!(narrow && several) && <TagLink release={release} className="text-[15px]! font-semibold!" />}
               <ReleaseDate at={release.at} />
               <KindChip kind={release.kind} />
               {release.isNew && <NewChip />}
+              {narrow && <GroupChips names={groupNames(repo, names)} />}
             </h3>
             <Notes repo={repo} markdown={release.notes} />
           </section>

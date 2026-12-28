@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { MAX_GROUP_NAME } from '../../core/links.ts';
 import type { Group, StateView } from '../../server/api.ts';
 import { errorText, patch, post, remove } from '../api.ts';
+import { useNarrow } from '../useNarrow.ts';
 import { usePrefs } from '../usePrefs.ts';
 import { Dialog } from './Dialog.tsx';
 import { Check, ErrorLine, ReturnButton } from './Fields.tsx';
@@ -12,6 +13,7 @@ type Mode = { id: number; what: 'repos' | 'rename' | 'delete' };
 
 export function ManageGroups({ state, onClose }: { state: StateView; onClose: () => void }) {
   const { t } = usePrefs();
+  const narrow = useNarrow();
   const [name, setName] = useState('');
   const [newName, setNewName] = useState('');
   const [mode, setMode] = useState<Mode>();
@@ -99,7 +101,7 @@ export function ManageGroups({ state, onClose }: { state: StateView; onClose: ()
   };
 
   return (
-    <Dialog title={t.manageGroups} size="lg" onClose={onClose} footer={<Button onPress={onClose}>{t.done}</Button>}>
+    <Dialog title={narrow ? t.groups : t.manageGroups} size="lg" page onClose={onClose} footer={!narrow && <Button onPress={onClose}>{t.done}</Button>}>
       <form
         className="flex flex-col gap-1.5"
         onSubmit={(e) => {

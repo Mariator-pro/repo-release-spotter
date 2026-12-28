@@ -29,6 +29,14 @@ export const en = {
   needsHttps: 'Logging in needs HTTPS. Open the app at its address with https://.',
   passwordChanged: 'Password changed. Log in with the new password.',
 
+  // phone
+  back: 'Back',
+  more: 'More',
+  filterAndSort: 'Filter and sort',
+  on: 'On',
+  off: 'Off',
+  kindCount: (n: number) => count(n, 'kind', 'kinds'),
+
   // sidebar
   nav: 'Main navigation',
   collapseSidebar: 'Collapse sidebar',
@@ -97,7 +105,6 @@ export const en = {
 
   // repo
   kind: { stable: 'Stable', prerelease: 'Pre-release', nightly: 'Nightly' } satisfies Record<Kind, string>,
-  stableShort: 'Stable', // in the narrow column
   isNew: 'New',
   isError: 'Error',
   repoError: {

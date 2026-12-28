@@ -8,14 +8,15 @@ import { bundledFiles } from './scripts/licenses.ts';
 const { version } = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
 
 // The original host stays, as the server compares it with the origin. Safari keeps no secure cookie from
-// http://localhost, so only here the login gets a plain one.
+// http://localhost, so only here the login gets a plain one. One left on localhost by a
+// built version does not count.
 const forward = (port: number): ProxyOptions => ({
   target: `http://127.0.0.1:${port}`,
   changeOrigin: false,
   configure: (proxy) => {
     proxy.on('proxyReq', (req) => {
       const cookie = req.getHeader('cookie');
-      if (typeof cookie === 'string') req.setHeader('cookie', cookie.replace('dev-spotter=', '__Host-spotter='));
+      if (typeof cookie === 'string') req.setHeader('cookie', cookie.replace(/__Host-spotter=[^;]*;?\s*/g, '').replace('dev-spotter=', '__Host-spotter='));
     });
     proxy.on('proxyRes', (res) => {
       const set = res.headers['set-cookie'];

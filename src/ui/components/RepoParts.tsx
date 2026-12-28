@@ -15,6 +15,19 @@ export function RepoName({ repo, className = '' }: { repo: { owner: string; name
   );
 }
 
+// For little room: the owner gives way first, the name stays readable.
+export function RepoTitle({ repo, className = '' }: { repo: { owner: string; name: string }; className?: string }) {
+  return (
+    <span className={`flex min-w-0 shrink text-base font-semibold ${className}`} title={`${repo.owner}/${repo.name}`}>
+      <span className="min-w-0 truncate font-normal text-muted">{repo.owner}</span>
+      <span className="max-w-full min-w-0 shrink-0 truncate whitespace-pre">
+        <span className="font-normal text-muted"> / </span>
+        {repo.name}
+      </span>
+    </span>
+  );
+}
+
 export function StatusChips({ repo }: { repo: RepoView }) {
   const { t } = usePrefs();
   return (
@@ -92,10 +105,10 @@ export function Notes({ markdown, repo, short = false }: { markdown: string; rep
   return <div className={look} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function SeenButton({ repo, onSeen, size }: { repo: RepoView; onSeen: () => void; size: 'row' | 'tile' }) {
+export function SeenButton({ repo, onSeen, size, className = '' }: { repo: RepoView; onSeen: () => void; size: 'row' | 'tile'; className?: string }) {
   const { t } = usePrefs();
   return (
-    <Button size="sm" variant={size === 'row' ? 'outline' : 'primary'} aria-label={t.markSeenOf(repo.name)} onPress={onSeen}>
+    <Button size="sm" variant={size === 'row' ? 'outline' : 'primary'} className={className} aria-label={t.markSeenOf(repo.name)} onPress={onSeen}>
       <CheckIcon size={16} />
       {t.seen}
     </Button>
@@ -110,7 +123,7 @@ export function GearButton({ repo, onPress }: { repo: RepoView; onPress: () => v
     <Tooltip delay={500} closeDelay={0}>
       <Button isIconOnly size="sm" variant="ghost" className={`relative ${own ? 'text-accent' : 'text-muted'}`} aria-label={`${t.repoSettings(repo.name)}${own ? `, ${own}` : ''}`} onPress={onPress}>
         <SettingsIcon />
-        {own && <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-accent ring-2 ring-surface" />}
+        {own && <span aria-hidden="true" className="absolute top-1 right-1 size-2 max-md:top-2 max-md:right-2 rounded-full bg-accent ring-2 ring-surface" />}
       </Button>
       <Tooltip.Content>{own ?? t.repoSettingsHint}</Tooltip.Content>
     </Tooltip>

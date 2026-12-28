@@ -5,15 +5,22 @@ import { errorText, post } from '../api.ts';
 import { checkResult, newestOf, type Before } from '../checkResult.ts';
 import { AddRepos } from '../components/AddRepos.tsx';
 import { ListBar } from '../components/ListBar.tsx';
+import { MoreIcon, PlusIcon } from '../components/icons.tsx';
+import { PhoneBar } from '../components/PhoneBar.tsx';
+import { PhoneTiles } from '../components/PhoneTiles.tsx';
 import { RepoSettings } from '../components/RepoSettings.tsx';
 import { List, NotesDialog, Tiles } from '../components/RepoViews.tsx';
+import { Sheet } from '../components/Sheet.tsx';
 import { date, dateTime, time, useNow } from '../dates.ts';
 import { activeGroups, listRepos } from '../listView.ts';
 import { notifyDone, notifyError, notifyUndo } from '../notify.ts';
+import { useNarrow } from '../useNarrow.ts';
 import { usePrefs } from '../usePrefs.ts';
 
 export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onlyNew: boolean; onShowAll: () => void }) {
   const { t, look, list, setList } = usePrefs();
+  const narrow = useNarrow();
+  const [menu, setMenu] = useState(false); // of a phone
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [settingsOf, setSettingsOf] = useState<number>();
@@ -72,7 +79,7 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
           }}
         />
       )}
-      {notesRepo && <NotesDialog repo={notesRepo} names={names} onSeen={(r) => void markSeen(r)} onClose={() => setNotesOf(undefined)} />}
+      {notesRepo && <NotesDialog repo={notesRepo} names={names} onSeen={(r) => void markSeen(r)} onSettings={(r) => setSettingsOf(r.id)} onClose={() => setNotesOf(undefined)} />}
       {settingsRepo && <RepoSettings repo={settingsRepo} groups={groups} kindsForAll={state.kinds} onClose={() => setSettingsOf(undefined)} />}
     </>
   );
@@ -99,23 +106,60 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
     onSettings: (r: RepoView) => setSettingsOf(r.id),
     onMore: (r: RepoView) => setNotesOf(r.id),
   };
+  const checkBlocked = check.running || check.pausedUntil !== null;
   return (
     <>
-      <header className="flex flex-wrap items-center gap-2.5">
-        <div className="mr-auto min-w-0">
-          <h1 className="m-0 text-2xl font-semibold">{t.newCount(news)}</h1>
-          <CheckLine state={state} />
+      {narrow ? (
+        <div className="phone-top">
+          <header className="flex items-center gap-1">
+            <div className="mr-auto min-w-0">
+              <h1 className="m-0 text-lg leading-snug font-semibold">{t.newCount(news)}</h1>
+              <CheckLine state={state} />
+            </div>
+            <Button isIconOnly variant="ghost" aria-label={t.more} onPress={() => setMenu(true)}>
+              <MoreIcon size={20} />
+            </Button>
+            <Button isIconOnly aria-label={t.addRepos} onPress={() => setAdding(true)}>
+              <PlusIcon size={20} />
+            </Button>
+          </header>
+          <PhoneBar state={state} search={search} onSearch={setSearch} />
         </div>
-        {news > 0 && (
-          <Button variant="outline" onPress={() => void markSeen()}>
-            {t.markAllSeen}
+      ) : (
+        <header className="flex flex-wrap items-center gap-2.5">
+          <div className="mr-auto min-w-0">
+            <h1 className="m-0 text-2xl font-semibold">{t.newCount(news)}</h1>
+            <CheckLine state={state} />
+          </div>
+          {news > 0 && (
+            <Button variant="outline" onPress={() => void markSeen()}>
+              {t.markAllSeen}
+            </Button>
+          )}
+          <Button variant="outline" isDisabled={checkBlocked} onPress={() => void checkNow()}>
+            {t.checkNow}
           </Button>
-        )}
-        <Button variant="outline" isDisabled={check.running || check.pausedUntil !== null} onPress={() => void checkNow()}>
-          {t.checkNow}
-        </Button>
-        <Button onPress={() => setAdding(true)}>{t.addRepos}</Button>
-      </header>
+          <Button onPress={() => setAdding(true)}>{t.addRepos}</Button>
+        </header>
+      )}
+      {menu && (
+        <Sheet label={t.more} onClose={() => setMenu(false)}>
+          <div className="flex flex-col gap-2">
+            <Button variant="outline" fullWidth isDisabled={checkBlocked} onPress={() => {
+                setMenu(false);
+                void checkNow();
+              }}>
+              {t.checkNow}
+            </Button>
+            <Button variant="outline" fullWidth isDisabled={!news} onPress={() => {
+                setMenu(false);
+                void markSeen();
+              }}>
+              {t.markAllSeen}
+            </Button>
+          </div>
+        </Sheet>
+      )}
       {check.badToken && (
         <Alert status="danger">
           <Alert.Indicator />
@@ -138,13 +182,15 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
           </Alert.Content>
         </Alert>
       )}
-      <ListBar state={state} search={search} onSearch={setSearch} />
+      {!narrow && <ListBar state={state} search={search} onSearch={setSearch} />}
       {!shown.length ? (
         <Card>
           <p role="status" className="m-0 py-8 text-center text-sm text-muted">
             {nothing}
           </p>
         </Card>
+      ) : narrow ? (
+        <PhoneTiles repos={shown} {...actions} />
       ) : look === 'list' ? (
         <List repos={shown} prefs={list} onSort={(sort, descending) => setList({ ...list, sort, descending })} {...actions} />
       ) : (

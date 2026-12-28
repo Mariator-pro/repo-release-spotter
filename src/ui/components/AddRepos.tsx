@@ -43,10 +43,11 @@ export function AddRepos({ state, onAdded, onClose }: { state: StateView; onAdde
       title={t.addRepos}
       size="lg"
       keep
+      page
       onClose={onClose}
       footer={
         <>
-          <Button variant="tertiary" onPress={onClose}>
+          <Button variant="tertiary" className="max-md:hidden" onPress={onClose}>
             {t.cancel}
           </Button>
           <Button isDisabled={!fresh.length || busy} onPress={() => void add()}>

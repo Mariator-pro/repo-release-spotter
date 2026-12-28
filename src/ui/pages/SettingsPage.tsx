@@ -12,6 +12,7 @@ import { LanguageCard } from '../components/LanguageCard.tsx';
 import { dateTime } from '../dates.ts';
 import { notifyDone, notifyError } from '../notify.ts';
 import { usePrefs } from '../usePrefs.ts';
+import { useSaveSettings } from '../useSaveSettings.ts';
 
 function Section({ title, text, children, footer }: { title: string; text: ReactNode; children?: ReactNode; footer?: ReactNode }) {
   return (
@@ -26,14 +27,29 @@ function Section({ title, text, children, footer }: { title: string; text: React
   );
 }
 
-export function SettingsPage({ state, onLogOut }: { state: StateView; onLogOut: (message?: string) => void }) {
+export function KindsCard({ state }: { state: StateView }) {
   const { t } = usePrefs();
-  const [groupsOpen, setGroupsOpen] = useState(false);
-  const save = (change: object) =>
-    void patch('/api/settings', change).then(
-      () => notifyDone(t.saved),
-      (e: unknown) => notifyError(errorText(t, e)),
-    );
+  const save = useSaveSettings();
+  return (
+    <Section title={t.kindsForAll} text={t.kindsForAllText}>
+      <div className="flex flex-col">
+        {KINDS.map((k) => (
+          <Check
+            key={k}
+            isSelected={state.kinds.includes(k)}
+            isDisabled={state.kinds.length === 1 && state.kinds[0] === k}
+            onChange={(on) => save({ kinds: on ? [...state.kinds, k] : state.kinds.filter((x) => x !== k) })}
+          >
+            {t.kind[k]} <span className="text-[13px] text-muted">{t.kindHint[k]}</span>
+          </Check>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+export function RepoListCard({ state }: { state: StateView }) {
+  const { t } = usePrefs();
   const exportList = async () => {
     try {
       const url = URL.createObjectURL(new Blob([`${JSON.stringify(await get('/api/export'), null, 2)}\n`], { type: 'application/json' }));
@@ -44,23 +60,27 @@ export function SettingsPage({ state, onLogOut }: { state: StateView; onLogOut: 
     }
   };
   return (
+    <Section
+      title={t.repoList}
+      text={t.repoListText(state.repos.length)}
+      footer={
+        <Button variant="outline" isDisabled={!state.repos.length} onPress={() => void exportList()}>
+          {t.exportList}
+        </Button>
+      }
+    />
+  );
+}
+
+export function SettingsPage({ state, onLogOut }: { state: StateView; onLogOut: (message?: string) => void }) {
+  const { t } = usePrefs();
+  const save = useSaveSettings();
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  return (
     <div className="flex max-w-3xl! flex-col gap-5">
       <h1 className="m-0 text-2xl font-semibold">{t.settings}</h1>
       <Section title={t.autoCheck} text={t.autoCheckText} footer={<Pick label={t.autoCheck} value={String(state.interval)} options={INTERVALS.map((m) => ({ id: String(m), name: t.interval(m) }))} onChange={(v) => save({ interval: Number(v) })} />} />
-      <Section title={t.kindsForAll} text={t.kindsForAllText}>
-        <div className="flex flex-col">
-          {KINDS.map((k) => (
-            <Check
-              key={k}
-              isSelected={state.kinds.includes(k)}
-              isDisabled={state.kinds.length === 1 && state.kinds[0] === k}
-              onChange={(on) => save({ kinds: on ? [...state.kinds, k] : state.kinds.filter((x) => x !== k) })}
-            >
-              {t.kind[k]} <span className="text-[13px] text-muted">{t.kindHint[k]}</span>
-            </Check>
-          ))}
-        </div>
-      </Section>
+      <KindsCard state={state} />
       <Section
         title={t.groups}
         text={state.groups.map((g) => g.name).join(', ') || t.noGroups}
@@ -70,16 +90,8 @@ export function SettingsPage({ state, onLogOut }: { state: StateView; onLogOut: 
           </Button>
         }
       />
-      {state.login && <Notifications notify={state.login.notify} />}
-      <Section
-        title={t.repoList}
-        text={t.repoListText(state.repos.length)}
-        footer={
-          <Button variant="outline" isDisabled={!state.repos.length} onPress={() => void exportList()}>
-            {t.exportList}
-          </Button>
-        }
-      />
+      {state.login && <NotificationsCard notify={state.login.notify} />}
+      <RepoListCard state={state} />
       <ApiKeysCard />
       {state.login && <AccountCard user={state.login.user} onLogOut={onLogOut} />}
       <LanguageCard />
@@ -89,7 +101,7 @@ export function SettingsPage({ state, onLogOut }: { state: StateView; onLogOut: 
   );
 }
 
-function Notifications({ notify }: { notify: NotifyView }) {
+export function NotificationsCard({ notify }: { notify: NotifyView }) {
   const { t, lang } = usePrefs();
   const [url, setUrl] = useState(notify.url);
   const [error, setError] = useState<string>();

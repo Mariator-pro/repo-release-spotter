@@ -138,106 +138,29 @@ body {
   overflow: hidden;
 }
 
-/* The list: one row per repo. Narrow, a row stacks its parts; from 900 px on they are columns, set by --cols. */
-.repo-list {
-  container-type: inline-size;
-}
-.repo-head {
-  display: none;
-}
+/* The list: one row per repo, its columns set by --cols. Without room for them the page shows tiles (useListFits.ts). */
+.repo-head,
 .repo-row {
   display: grid;
-  cursor: pointer;
-  grid-template-columns: minmax(0, 1fr) auto auto 32px 32px;
+  grid-template-columns: var(--cols);
   align-items: center;
-  gap: 4px 10px;
-  padding: 11px 18px;
+  gap: 10px;
+  padding-inline: 18px;
+}
+.repo-head {
+  border-bottom: 1px solid var(--separator);
+  background: var(--default);
+  padding-block: 9px;
+}
+.repo-row {
+  cursor: pointer;
+  padding-block: 11px;
 }
 .repo-row:hover {
   background: color-mix(in oklab, var(--default) 45%, var(--surface));
 }
-.cell-name {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-.cell-status {
-  grid-area: 1 / 2;
-}
-.cell-seen {
-  grid-area: 1 / 3;
-}
-.cell-gear {
-  grid-area: 1 / 4;
-}
-.cell-open {
-  grid-area: 1 / 5;
-}
-.cell-release {
-  grid-area: 2 / 1;
-  min-width: 0;
-}
-.cell-date {
-  grid-area: 2 / 2 / auto / 6;
-  justify-self: end;
-}
-.cell-kind {
-  grid-area: 3 / 1;
-}
-.cell-groups {
-  grid-area: 4 / 1 / auto / 6;
-}
-.cell-kind .only-wide {
-  display: none;
-}
-@container (max-width: 560px) {
-  .cell-name {
-    grid-column: 1 / 6;
-  }
-  .cell-release {
-    grid-column: 1 / 6;
-  }
-  .cell-date {
-    grid-area: 3 / 1;
-    justify-self: start;
-  }
-  .cell-kind {
-    grid-area: 3 / 2 / auto / 6;
-    justify-self: end;
-  }
-  .cell-status {
-    grid-area: 5 / 1;
-  }
-  .cell-seen {
-    grid-area: 5 / 2 / auto / 4;
-  }
-  .cell-gear {
-    grid-area: 5 / 4;
-  }
-  .cell-open {
-    grid-area: 5 / 5;
-  }
-}
-@container (min-width: 900px) {
-  .repo-head,
-  .repo-row {
-    display: grid;
-    grid-template-columns: var(--cols);
-    align-items: center;
-    gap: 10px;
-    padding-inline: 18px;
-  }
-  .repo-head {
-    border-bottom: 1px solid var(--separator);
-    background: var(--default);
-    padding-block: 9px;
-  }
-  .repo-row > * {
-    grid-area: 1 / auto;
-    justify-self: start;
-  }
-  .cell-kind .only-wide {
-    display: inline;
-  }
+.repo-row > * {
+  justify-self: start;
 }
 
 /* Edge adds its own eye to password fields, next to ours */

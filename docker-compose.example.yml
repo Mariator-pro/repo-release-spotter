@@ -1,6 +1,6 @@
 services:
   repo-release-spotter:
-    image: ghcr.io/mariator-pro/repo-release-spotter:0.2.1
+    image: ghcr.io/mariator-pro/repo-release-spotter:0.2.2
     container_name: repo-release-spotter
     restart: unless-stopped
     environment:

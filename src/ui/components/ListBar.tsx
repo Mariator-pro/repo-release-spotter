@@ -9,8 +9,10 @@ type Keys = 'all' | Set<string | number>;
 const chosen = (keys: Keys): string[] => (keys === 'all' ? [] : [...keys].map(String));
 
 // Filter, order, columns, search and the switch between tiles and list, above the repos.
-export function ListBar({ state, search, onSearch }: { state: StateView; search: string; onSearch: (text: string) => void }) {
-  const { t, list, setList, look, setLook } = usePrefs();
+// Without room for the list there are only tiles, and nothing to switch.
+export function ListBar({ state, listFits, search, onSearch }: { state: StateView; listFits: boolean; search: string; onSearch: (text: string) => void }) {
+  const { t, list, setList, look: chosenLook, setLook } = usePrefs();
+  const look = listFits ? chosenLook : 'tiles';
   const change = (c: Partial<ListPrefs>) => setList({ ...list, ...c });
   const groups = activeGroups(list, state.groups);
   const filters = groups.length + list.kinds.length + (list.errors ? 1 : 0);
@@ -133,7 +135,7 @@ export function ListBar({ state, search, onSearch }: { state: StateView; search:
           {t.reset}
         </Button>
       )}
-      <div className="ml-auto flex min-w-0 flex-[1_1_100%] items-center gap-2.5 sm:flex-[0_1_300px]">
+      <div className={`ml-auto flex min-w-0 items-center gap-2.5 ${listFits ? 'flex-[0_1_300px]' : 'flex-[1_1_220px]'}`}>
         <SearchField aria-label={t.search} value={search} onChange={onSearch} className="min-w-0 flex-1">
           <SearchField.Group>
             <SearchField.SearchIcon />
@@ -141,23 +143,25 @@ export function ListBar({ state, search, onSearch }: { state: StateView; search:
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
-        <ToggleButtonGroup
-          aria-label={t.view}
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={new Set([look])}
-          onSelectionChange={(k) => {
-            const v = [...k][0];
-            if (v) setLook(String(v) as Look);
-          }}
-        >
-          <ToggleButton id="tiles" isIconOnly aria-label={t.tiles}>
-            <TilesIcon size={16} />
-          </ToggleButton>
-          <ToggleButton id="list" isIconOnly aria-label={t.list}>
-            <ListIcon size={16} />
-          </ToggleButton>
-        </ToggleButtonGroup>
+        {listFits && (
+          <ToggleButtonGroup
+            aria-label={t.view}
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={new Set([look])}
+            onSelectionChange={(k) => {
+              const v = [...k][0];
+              if (v) setLook(String(v) as Look);
+            }}
+          >
+            <ToggleButton id="tiles" isIconOnly aria-label={t.tiles}>
+              <TilesIcon size={16} />
+            </ToggleButton>
+            <ToggleButton id="list" isIconOnly aria-label={t.list}>
+              <ListIcon size={16} />
+            </ToggleButton>
+          </ToggleButtonGroup>
+        )}
       </div>
     </div>
   );

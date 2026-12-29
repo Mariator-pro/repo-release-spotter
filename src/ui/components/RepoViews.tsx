@@ -101,7 +101,7 @@ export function List({ repos, prefs, onSort, ...a }: { repos: RepoView[]; prefs:
   const columns = COLUMNS.filter((c) => !(prefs.hidden as readonly string[]).includes(c.id));
   const style = { '--cols': `${columns.map((c) => c.width).join(' ')} ${ACTIONS}` } as CSSProperties;
   return (
-    <Card className="repo-list gap-0 overflow-hidden p-0" style={style}>
+    <Card className="gap-0 overflow-hidden p-0" style={style}>
       <div className="repo-head">
         {columns.map(({ id }) =>
           id === 'release' ? (
@@ -134,31 +134,31 @@ export function List({ repos, prefs, onSort, ...a }: { repos: RepoView[]; prefs:
                   if (!(e.target as Element).closest('a, button') && !getSelection()?.toString()) a.onMore(r);
                 }}
               >
-                <span className="cell-name max-w-full truncate text-sm">
+                <span className="max-w-full truncate text-sm">
                   <RepoName repo={r} />
                 </span>
                 {shown('status') && (
-                  <span className="cell-status flex gap-1">
+                  <span className="flex gap-1">
                     <StatusChips repo={r} />
                   </span>
                 )}
-                <span className="cell-release flex max-w-full min-w-0">{r.latest ? <TagLink release={r.latest} /> : <EmptyText repo={r} />}</span>
-                {shown('date') && <span className="cell-date">{r.latest && <ReleaseDate at={r.latest.at} />}</span>}
+                <span className="flex max-w-full min-w-0">{r.latest ? <TagLink release={r.latest} /> : <EmptyText repo={r} />}</span>
+                {shown('date') && <span>{r.latest && <ReleaseDate at={r.latest.at} />}</span>}
                 {shown('kind') && (
-                  <span className="cell-kind">
-                    {r.latest && (r.latest.kind === 'stable' ? <span className="only-wide text-[13px] text-muted">{t.kind.stable}</span> : <KindChip kind={r.latest.kind} />)}
+                  <span>
+                    {r.latest && (r.latest.kind === 'stable' ? <span className="text-[13px] text-muted">{t.kind.stable}</span> : <KindChip kind={r.latest.kind} />)}
                   </span>
                 )}
                 {shown('groups') && (
-                  <span className="cell-groups flex max-w-full min-w-0 flex-wrap gap-1">
+                  <span className="flex max-w-full min-w-0 flex-wrap gap-1">
                     <GroupChips names={groupNames(r, a.names)} />
                   </span>
                 )}
-                <span className="cell-seen">{r.isNew && <SeenButton size="row" repo={r} onSeen={() => a.onSeen(r)} />}</span>
-                <span className="cell-gear">
+                <span>{r.isNew && <SeenButton size="row" repo={r} onSeen={() => a.onSeen(r)} />}</span>
+                <span>
                   <GearButton repo={r} onPress={() => a.onSettings(r)} />
                 </span>
-                <span className="cell-open">
+                <span>
                   <Button isIconOnly size="sm" variant="ghost" className="text-muted" aria-label={t.showMoreOf(r.name)} onPress={() => a.onMore(r)}>
                     <ChevronIcon size={16} className="-rotate-90" />
                   </Button>

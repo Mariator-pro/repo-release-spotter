@@ -1,11 +1,11 @@
-import { Alert, Button, Card, Spinner } from '@heroui/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Card, Spinner, Tooltip } from '@heroui/react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RepoView, SeenView, StateView } from '../../server/api.ts';
 import { errorText, post } from '../api.ts';
 import { checkResult, newestOf, type Before } from '../checkResult.ts';
 import { AddRepos } from '../components/AddRepos.tsx';
 import { ListBar } from '../components/ListBar.tsx';
-import { MoreIcon, PlusIcon } from '../components/icons.tsx';
+import { CheckAllIcon, CheckNowIcon, MoreIcon, PlusIcon } from '../components/icons.tsx';
 import { PhoneBar } from '../components/PhoneBar.tsx';
 import { PhoneTiles } from '../components/PhoneTiles.tsx';
 import { RepoSettings } from '../components/RepoSettings.tsx';
@@ -14,12 +14,14 @@ import { Sheet } from '../components/Sheet.tsx';
 import { date, dateTime, time, useNow } from '../dates.ts';
 import { activeGroups, listRepos } from '../listView.ts';
 import { notifyDone, notifyError, notifyUndo } from '../notify.ts';
+import { useListFits } from '../useListFits.ts';
 import { useNarrow } from '../useNarrow.ts';
 import { usePrefs } from '../usePrefs.ts';
 
 export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onlyNew: boolean; onShowAll: () => void }) {
   const { t, look, list, setList } = usePrefs();
   const narrow = useNarrow();
+  const [widthRef, listFits] = useListFits();
   const [menu, setMenu] = useState(false); // of a phone
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
@@ -106,6 +108,7 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
     onSettings: (r: RepoView) => setSettingsOf(r.id),
     onMore: (r: RepoView) => setNotesOf(r.id),
   };
+  const short = !listFits && news > 0; // three buttons with text don't fit beside the title
   const checkBlocked = check.running || check.pausedUntil !== null;
   return (
     <>
@@ -126,20 +129,16 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
           <PhoneBar state={state} search={search} onSearch={setSearch} />
         </div>
       ) : (
-        <header className="flex flex-wrap items-center gap-2.5">
+        <header ref={widthRef} className="flex flex-wrap items-center gap-2.5">
           <div className="mr-auto min-w-0">
             <h1 className="m-0 text-2xl font-semibold">{t.newCount(news)}</h1>
             <CheckLine state={state} />
           </div>
-          {news > 0 && (
-            <Button variant="outline" onPress={() => void markSeen()}>
-              {t.markAllSeen}
-            </Button>
-          )}
-          <Button variant="outline" isDisabled={checkBlocked} onPress={() => void checkNow()}>
-            {t.checkNow}
-          </Button>
-          <Button onPress={() => setAdding(true)}>{t.addRepos}</Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {news > 0 && <HeaderButton short={short} icon={<CheckAllIcon />} label={t.markAllSeen} onPress={() => void markSeen()} />}
+            <HeaderButton short={short} icon={<CheckNowIcon />} label={t.checkNow} isDisabled={checkBlocked} onPress={() => void checkNow()} />
+            <Button onPress={() => setAdding(true)}>{t.addRepos}</Button>
+          </div>
         </header>
       )}
       {menu && (
@@ -191,7 +190,7 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
           </Alert.Content>
         </Alert>
       )}
-      {!narrow && <ListBar state={state} search={search} onSearch={setSearch} />}
+      {!narrow && <ListBar state={state} listFits={listFits} search={search} onSearch={setSearch} />}
       {!shown.length ? (
         <Card>
           <p role="status" className="m-0 py-8 text-center text-sm text-muted">
@@ -200,13 +199,32 @@ export function StartPage({ state, onlyNew, onShowAll }: { state: StateView; onl
         </Card>
       ) : narrow ? (
         <PhoneTiles repos={shown} {...actions} />
-      ) : look === 'list' ? (
+      ) : look === 'list' && listFits ? (
         <List repos={shown} prefs={list} onSort={(sort, descending) => setList({ ...list, sort, descending })} {...actions} />
       ) : (
         <Tiles repos={shown} {...actions} />
       )}
       {dialogs}
     </>
+  );
+}
+
+// Short, only the icon shows and the tooltip has the text.
+function HeaderButton({ short, icon, label, isDisabled = false, onPress }: { short: boolean; icon: ReactNode; label: string; isDisabled?: boolean; onPress: () => void }) {
+  if (!short) {
+    return (
+      <Button variant="outline" isDisabled={isDisabled} onPress={onPress}>
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Tooltip delay={300} closeDelay={0}>
+      <Button isIconOnly variant="outline" aria-label={label} isDisabled={isDisabled} onPress={onPress}>
+        {icon}
+      </Button>
+      <Tooltip.Content>{label}</Tooltip.Content>
+    </Tooltip>
   );
 }
 
